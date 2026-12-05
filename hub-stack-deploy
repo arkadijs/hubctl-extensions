@@ -1,61 +1,76 @@
-#!/bin/bash -e
-# Copyright (c) 2022 EPAM Systems, Inc.
+#!/bin/sh -e
+# Copyright (c) 2023 EPAM Systems, Inc.
 #
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
-# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+# file, You can obtain one at https://www.mozilla.org/en-US/MPL/2.0/.
 
-# shellcheck disable=SC2086
-
+HUB_EXTENSION="$(basename "$0" | sed -e 's/hub-/hubctl /g' -e 's/-/ /g')"
 HUB_HOME="${HUB_HOME:-$(dirname "$0")}"
 HUB_WORKDIR="${HUB_WORKDIR:-$(pwd)}"
-HUB_EXTENSION="$(basename "$0" | sed 's/-/ /g')"
-HUB_MANUAL_ELABORATE="${HUB_MANUAL_ELABORATE:-"1"}"
 PATH="$HUB_HOME:$HUB_HOME/bin:$HUB_WORKDIR:$HUB_WORKDIR/bin:$PATH"
-export PATH HUB_WORKDIR
-DOT_ENV="$(files abspath .env)"
-export DOT_ENV
+export PATH HUB_WORKDIR HUB_HOME
 
-hubctl="$(which hubctl 2>/dev/null || true)"
-if test -z "$hubctl"; then
-  # backward compatibility
-  color warn "CLI name 'hub' is deprecated. It will be renamed to 'hubctl' in future releases"
-  hubctl="$(which hub 2>/dev/null || true)"
-fi
-if test -z "$hubctl"; then
-  color error "hubctl not found in PATH. Please install hubctl first."
-  exit 1
-fi
+verb="$(basename "$0" | cut -d- -f3)"
 
-verb=deploy/undeploy
+deprecated_syntax() {
+  color w <<END
+Deprecation notice: this syntax will soon retire:
+
+  $HUB_EXTENSION $1 $2
+
+new syntax:
+
+  $HUB_EXTENSION $3
+END
+cat <<END
+To learn more about new syntax:
+
+  $HUB_EXTENSION --help
+
+END
+}
 
 usage() {
-cat << EOF
+cat << END
 
-${verb} the stack
+${verb}s a stack
 
 Usage:
-$ $HUB_EXTENSION
-${verb}s entire stack
 
-$ $HUB_EXTENSION -c component1,component2
-${verb}s two components
+$(capitalize "$verb") entire stack
 
-$ $HUB_EXTENSION -c component1,component2 --profile kubernetes
-${verb}s two components and executes deployment in a kubernetes
+  $HUB_EXTENSION
+
+$(capitalize "$verb") component foo
+
+  $HUB_EXTENSION foo
+
+$(capitalize "$verb") two components and foo and bar
+
+  $HUB_EXTENSION foo,bar
+
+$(capitalize "$verb") foo and bar and all components in between
+
+  $HUB_EXTENSION foo...bar
+
+$(capitalize "$verb") all components from the first to foo (including)
+
+  $HUB_EXTENSION ...foo
+
+${verb} all components starting from foo till the last
+
+  $HUB_EXTENSION foo...
 
 Parameters:
-    -c --component        Components to ${verb}
-    -o --offset           Start with the given component
-    -l --limit            Component to stop ${verb} at
-    --profile             Deployment profile, one of: local, docker, kubernetes
-    -V  --verbose         Verbose outputs for debug purpose
+    --executor            Executor to run automation task, one of: local, docker, kubernetes
     --tty                 Use TTY (terminal) mode for hubctl ${verb}
     --no-tty              Do not use TTY (terminal) mode for hubctl ${verb}
-    --                    Separator to define "hubctl ${verb}" low level parameters (see: "hubctl ${verb} --help")
-    -h  --help            Print this message
+    --verbose  -V         Verbose outputs for debug purpose
+    --                    Separator to define "hubctl ${verb}" lower-level parameters (see: "hubctl ${verb} --help")
+    --help     -h         Print this message
 
-EOF
+END
 }
 
 maybe_verb=$(basename "$0" | cut -d- -f3)
@@ -65,35 +80,39 @@ if test -z "$maybe_verb"; then
 fi
 verb="$maybe_verb"
 
-eval "$(dotenv -f $HUB_WORKDIR/.env "export")"
+eval "$(dotenv -f "$HUB_WORKDIR/.env" "export")"
 
 FULL_STACK=true
-WORKDIR=$(pwd)
 HUB_OPTS=
 VERBOSE=false
+HUB_COMPONENT=""
 
 while test "$1" != ""; do
     case $1 in
-        -c | --component )  shift
-                            HUB_OPTS="$HUB_OPTS -c $1"
-                            FULL_STACK=false
+        -c | --component )
+                            deprecated_syntax "$1" "$2" "$2"
+                            HUB_COMPONENT="$2"
+                            shift
+                            # HUB_OPTS="$HUB_OPTS -c $1"
+                            # FULL_STACK=false
                             ;;
         -o | --offset )     shift
                             HUB_OPTS="$HUB_OPTS -o $1"
                             FULL_STACK=false
                             ;;
-        -l | --limit )      shift
-                            HUB_OPTS="$HUB_OPTS -l $1"
+        -l | --limit )      deprecated_syntax "$1" "$2" "...$2"
+                            HUB_OPTS="$HUB_OPTS -l $2"
                             FULL_STACK=false
+                            shift
                             ;;
         --tty )             HUB_OPTS="$HUB_OPTS --tty true"
                             ;;
         --no-tty )          HUB_OPTS="$HUB_OPTS --tty false"
                             ;;
-        --profile )         shift
+        --executor )         shift
                             export HUB_DEPLOY_PROFILE="$1"
                             ;;
-        -V | --verbose )    VERBOSE=true
+        -V | --verbose )    VERBOSE="true"
                             ;;
         -h | --help )       usage
                             exit
@@ -102,26 +121,65 @@ while test "$1" != ""; do
                             HUB_OPTS="$HUB_OPTS $*"
                             break
                             ;;
-        * )                 usage
-                            exit 1
+        * )
+                            if test -z "$HUB_COMPONENT"; then
+                              HUB_COMPONENT="$HUB_COMPONENT $1"
+                            else
+                              printf "Invalid argument: "; color err "$1"
+                              usage
+                              exit 1
+                            fi
     esac
     shift
 done
 
-finalize() {
-  status="$($hubctl show -- '.status.status')"
-  echo -n "Deployment status: "
-  if test "$1" = "0"; then
-cat << EOF | color green
-$status
-Done!
+is_url() {
+  echo "$1" | grep -e '[[:alnum:]]*://' >/dev/null 2>&1
+}
 
+hub_opts() {
+  last=""
+  first=""
+  limit=""
+  offset=""
+  components=""
+  while test "$1" != ""; do
+    if test "$last" = ""; then
+      first="$1"
+    elif test "$last" = '..' -a "$1" != '..'; then
+      limit="-l $1"
+      first=""
+    elif test "$1" = '..' -a "$last" != '..'; then
+      offset="-o $last"
+      first=""
+    else
+      components="$components $first $1"
+      first=""
+    fi
+    last="$1"
+    shift
+  done
+  components=$(echo "$first $components" | xargs | tr ' ' ',')
+  if test -n "$components"; then
+    components="-c $components"
+  fi
+  echo $components $offset $limit
+}
+
+finalize() {
+  status="$(hubctl show -- '.status.status')"
+  printf "Deployment status: "
+  if test "$1" = "0"; then
+    color green "$status"
+    if test "$status" = "incomplete"; then
+      color green << EOF
+Not an error: status $status means that one or more components have not been deployed
 EOF
+    fi
   else
-    cat << EOF | color e
+    color e << EOF
 $status
 See error above!
-
 EOF
   fi
 }
@@ -129,46 +187,65 @@ EOF
 trap 'finalize $?' EXIT
 
 if test "$VERBOSE" = "true"; then
+  export VERBOSE
+  HUB_OPTS="$HUB_OPTS --verbose"
   set -x
 fi
 
-if test ! -f .env; then
-cat << EOF
-Stack configuration (.env)
+HUB_WORKDIR="${HUB_WORKDIR:-$(pwd)}"
+HUB_MANUAL_ELABORATE="${HUB_MANUAL_ELABORATE:-"1"}"
+PATH="$HUB_WORKDIR:$HUB_WORKDIR/bin:$PATH"
+export PATH HUB_WORKDIR
+DOT_ENV="$(files abspath $HUB_WORKDIR/.env)"
+export DOT_ENV
 
-To resolve please run:
-  $ hubctl configure -f hub.yaml
+if test ! -f "$HUB_WORKDIR/.env"; then
+color e << EOF
+Stack configuration not found ($DOT_ENV)
 
-To explore more configuration options:
-  $ hubctl configure -f hub.yaml --help
+To resolve please init a new stack:
 
+  hubctl init -f hub.yaml
+
+Or select existing stack:
+
+  hubctl stack ls
+  hubctl stack use <existing-stack>
 EOF
   exit 1
 fi
 
+eval "$(dotenv -f $HUB_WORKDIR/.env "export")"
+
 if test -z "$HUB_FILES"; then
-  cat << EOF
-Error: cannot find hubctl definition files (HUB_FILES) in .env"
+  color e << EOF
+Cannot find hubctl definition files (HUB_FILES) in .env"
 
 Probably because stack has not been initialized for deployment yet!
 
 Example:
-  $ hubctl stack init -f hub.yaml
+  hubctl stack init
 
 To explore more configuration options:
-  $ hubctl stack init -f hub.yaml --help
+  hubctl stack init --help
 
 EOF
-
   exit 2
 fi
 
+# deploy expressions
+if test -n "$HUB_COMPONENT"; then
+  # shellcheck disable=SC2046
+  HUB_OPTS="$HUB_OPTS $(hub_opts $(echo "$HUB_COMPONENT" | sed -e "s/\.\.*/\\ .. /g" -e "s/,/\\ /g"))"
+  color --bold --color 0 "  This is experimental syntax. Please let us know if old syntax is better for you or something not working"
+fi
+
 if test "$HUB_AUTOCONFIGURE" = "1"; then
-  echo -n "Proceeding with:"; color h "configure"
-  $hubctl stack configure "$(test "$VERBOSE" = "true" && echo "--verbose")"
+  printf "Proceeding with:"; color h "configure"
+  hubctl stack configure "$(test "$VERBOSE" = "true" && echo "--verbose")"
   echo "Reloading .env file"
-  eval "$(dotenv -f $HUB_WORKDIR/.env "export")"
-  echo -n "Proceeding with:"; color h "$verb"
+  eval "$(dotenv export -f "$DOT_ENV")"
+  printf "Proceeding with: "; color h "$verb"
 fi
 
 if test -z "$HUB_DOMAIN_NAME"; then
@@ -176,8 +253,8 @@ if test -z "$HUB_DOMAIN_NAME"; then
 fi
 
 if test -z "$HUB_DOMAIN_NAME"; then
-cat << EOF
-Error: cannot find hubctl definition files (HUB_DOMAIN_NAME) in .env"
+color e << EOF
+Cannot find hubctl definition files (HUB_DOMAIN_NAME) in .env"
 
 Probably because stack has not been configured for deployment yet!
 
@@ -209,10 +286,10 @@ fi
 HUB=${HUB:-hub}
 
 if test -z "$HUB_STATE"; then
-  HUB_STATE=".hub/$HUB_DOMAIN_NAME.state"
+  HUB_STATE="$HUB_WORKDIR/.hub/$HUB_DOMAIN_NAME.state"
 fi
 echo "* Using hubctl state:"
-for i in ${HUB_STATE//,/ }; do
+for i in $(echo "$HUB_STATE" | sed "s/,/ /g"); do
   echo "  - $i"
 done
 
@@ -220,10 +297,10 @@ if test -z "$HUB_ELABORATE"; then
   HUB_ELABORATE=".hub/$HUB_DOMAIN_NAME.elaborate"
 fi
 echo "* Using hubctl elaborate:"
-for i in ${HUB_ELABORATE//,/ }; do
+for i in $(echo "$HUB_ELABORATE" | sed "s/,/ /g"); do
   echo "  - $i"
-  if ! grep :// <<<$i >/dev/null; then
-    HUB_ELABORATE_FILE=$i
+  if ! is_url "$i"; then
+    HUB_ELABORATE_FILE="$(files abspath $i)"
   fi
 done
 
@@ -232,7 +309,7 @@ if test -n "$HUB_CLOUD_PROVIDER"; then
   HUB_OPTS="--clouds=$HUB_CLOUD_PROVIDER $HUB_OPTS"
 fi
 
-if $FULL_STACK || test -n "$HUB_ELABORATE_FILE" -a ! -e "$HUB_ELABORATE_FILE"; then
+if test "$FULL_STACK" = "true" || test -n "$HUB_ELABORATE_FILE" -a ! -e "$HUB_ELABORATE_FILE"; then
   hub-stack-elaborate
 elif test -n "$HUB_ELABORATE_FILE"; then
   if ! check-elaborate "$HUB_ELABORATE_FILE" "$HUB_FILES"; then
@@ -250,25 +327,30 @@ fi
 
 export HUB_YAML HUB_FILES HUB_STATE HUB_ELABORATE
 
+# shellcheck disable=SC2086
 BEFORE=$(yq -N e .extensions.${verb}.before.[] $HUB_FILES | sort | uniq)
 for i in $(echo "$BEFORE" | xargs -n1); do
-  if test -x "$i"; then
+  if test -x "$i" -a -f "$i"; then
     hook="$i"
   else
     hook=$(files find-in-path "$i/before-${verb}")
     if test -z "$hook"; then
-      color warn "  Warning! cannot find before hook: $i"
-      continue
+      hook=$(files find-in-path "$i/pre-${verb}")
     fi
   fi
-  echo -n "  Running before ${verb} hook: "
+  if test -z "$hook"; then
+    color warn "Cannot find pre hook: $i"
+    continue
+  fi
+
+  printf "Running pre %s hook: " "$verb"
   color bold "$i"
   $hook
 done
 
-lifecycle=$(files find-in-path "profiles/$HUB_DEPLOY_PROFILE/${verb}");
-if test -z "$lifecycle"; then
- cat << EOF | color e
+executor=$(files find-in-path "profiles/$HUB_DEPLOY_PROFILE/${verb}");
+if test -z "$executor"; then
+  color e << EOF
 Cannot find deployment profile: $HUB_DEPLOY_PROFILE
 
 Completed with errors!
@@ -276,7 +358,7 @@ EOF
   exit 5
 fi
 
-cat << EOF
+color green << EOF
 
 Proceeding with: ${verb}
 * Using profile: $HUB_DEPLOY_PROFILE
@@ -287,21 +369,39 @@ Proceeding with: ${verb}
 EOF
 
 # shellcheck disable=SC2086
-$lifecycle "$HUB_ELABORATE" -s "$HUB_STATE" $HUB_OPTS
-echo
+$executor "$HUB_ELABORATE" -s "$HUB_STATE" $HUB_OPTS
 
 AFTER=$(yq -N e .extensions.${verb}.after.[] $HUB_FILES | sort | uniq)
-for i in $(echo "$AFTER" | xargs -n1); do
-  if test -x "$i"; then
-    hook="$i"
-  else
-    hook=$(files find-in-path "$i/after-${verb}")
+if test -n "$AFTER"; then
+  status="$(hubctl show -- '.status.status|select(.)')"
+  # we execute post-undeploy hook if and only
+  # if all component has been undeployed successfully
+  # this means stack status beceomes undeployed
+  if test "$verb" = "undeploy" -a "$status" != "undeployed"; then
+    color w << EOF
+Skipping post hooks because status is not undeployed: $status
+
+Due to one more components still being deployed, the post undeploy hook will not be executed.
+
+This hook has been intended to be executed for cleanup after all componets have been undeployed.
+EOF
+    AFTER=""
+  fi
+  for i in $(echo "$AFTER" | xargs -n1); do
+    if test -x "$i" -a -f "$i"; then
+      hook="$i"
+    else
+      hook=$(files find-in-path "$i/after-${verb}")
+      if test -z "$hook"; then
+        hook=$(files find-in-path "$i/post-${verb}")
+      fi
+    fi
     if test -z "$hook"; then
-      color warn "  Warning! cannot find after hook: $i"
+      color warn "Cannot find post hook: $i"
       continue
     fi
-  fi
-  echo -n "  Running after ${verb} hook: "
-  color bold "$i"
-  $hook
-done
+    printf "  Running post %s hook: " "$verb"
+    color bold "$i"
+    $hook
+  done
+fi

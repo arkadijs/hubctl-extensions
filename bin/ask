@@ -13,16 +13,6 @@ ask="suggested hubstate random history default env empty"
 brief=""
 message=""
 
-hubctl="$(which hubctl 2>/dev/null || true)"
-if test -z "$hubctl"; then
-  # backward compatibility
-  hubctl="$(which hub 2>/dev/null || true)"
-fi
-if test -z "$hubctl"; then
-  color error "hubctl not found in PATH. Please install hubctl first."
-  exit 1
-fi
-
 usage() {
   cat << EOF
 Asks user to enter value interactively and provides suggestion
@@ -220,6 +210,8 @@ fi
 
 if test -z "$message"; then
   message="$ENV variable"
+elif test -n "$ENV"; then
+  message="$message, $ENV"
 fi
 
 export HUB_FILES DOT_ENV HUB_WORKDIR
@@ -273,7 +265,7 @@ for hint in $priority; do
       hint_val="$(dotenv -f "$HISTORY_FILE" get "$ENV")"
     ;;
     "hubstate" )
-      hint_val=$($hubctl show -q ".parameters.$PARAM" -- -rM 2>/dev/null || echo "")
+      hint_val=$(hubctl show -- -rM ".parameters.$PARAM" 2>/dev/null || echo "")
     ;;
     "random" )
       hint_val="$(gen_random 32)"
@@ -303,7 +295,7 @@ if test "$hint" = "suggested" -a -n "$suggested_tag"; then
   hashtag="$suggested_tag"
 fi
 
-if ! $INTERACTIVE; then
+if ! $HUB_INTERACTIVE; then
   VALUE="$hint_val"
 elif test -n "$hint" && ! contains "$hint" "$ask"; then
   VALUE="$hint_val"

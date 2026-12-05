@@ -1,19 +1,17 @@
 #!/bin/sh -e
-# Copyright (c) 2022 EPAM Systems, Inc.
+# Copyright (c) 2023 EPAM Systems, Inc.
 #
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
-# file, You can obtain one at http://mozilla.org/MPL/2.0/.
-
+# file, You can obtain one at https://www.mozilla.org/en-US/MPL/2.0/.
 
 HUB_HOME="${HUB_HOME:-$(dirname "$0")}"
 HUB_WORKDIR="${HUB_WORKDIR:-$(pwd)}"
-HUB_EXTENSION="$(basename "$0" | sed 's/-/ /g')"
+HUB_EXTENSION="$(basename "$0" | sed -e 's/hub-/hubctl /g' -e 's/-/ /g')"
 HUB_MANUAL_ELABORATE="${HUB_MANUAL_ELABORATE:-"1"}"
 PATH="$HUB_HOME:$HUB_HOME/bin:$HUB_WORKDIR:$HUB_WORKDIR/bin:$PATH"
-export PATH HUB_WORKDIR
-DOT_ENV="$(files abspath .env)"
-export DOT_ENV
+DOT_ENV="$(files abspath "$HUB_WORKDIR/.env")"
+export PATH HUB_WORKDIR DOT_ENV
 
 usage() {
 cat << EOF
@@ -32,8 +30,7 @@ EOF
 
 TOOLBOX_SHELL="${TOOLBOX_SHELL:-"/bin/sh"}"
 ARGS=
-
-while [ "$1" != "" ]; do
+while test "$1" != ""; do
     case $1 in
     -i | --toolbox-image)
         shift
@@ -47,7 +44,7 @@ while [ "$1" != "" ]; do
         exit
     ;;
     * )
-        ARGS=$*
+        ARGS="$ARGS $1"
     ;;
     esac
     shift
@@ -111,13 +108,16 @@ if test -e /var/run/docker.sock; then
     maybe_docker_socket="-v /var/run/docker.sock:/var/run/docker.sock"
 fi
 
+uid=$(id -u)
+gid=$(id -g)
 # shellcheck disable=SC2086
 docker run \
     --hostname toolbox-"$(tty|sed -e 's|/dev/||')" \
+    --user "$uid:$gid" \
     --env TMPDIR="/tmp" \
     --env USER="$USER" \
-    --env UID="$(id -u)" \
-    --env GID="$(id -g)" \
+    --env UID="$uid" \
+    --env GID="$gid" \
     --env HOME="$HOME" \
     --env SHELL="$TOOLBOX_SHELL" \
     --env PS1="\u@\e[92m\h\e[0m \w $ " \
