@@ -89,5 +89,5 @@ setup() {
 
 teardown_file() {
   rm "$HUB_FILES" "$DOTENV_FILE"
-  rm -rf ".hub"
+  rm -rf ".hub" ".hubctl"
 }

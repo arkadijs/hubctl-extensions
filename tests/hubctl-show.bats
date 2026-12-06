@@ -49,15 +49,15 @@ setup() {
 
 @test "hubctl show show state of stack" {
     cd "$HUB_WORKDIR"
-    run hub-show
+    run hubctl-show
     assert_success
     assert_line --partial "kind: stack"
 
-    run hub-show --format json
+    run hubctl-show --format json
     assert_success
     assert_line --partial '"kind": "stack"'
 
-    run hub-show -- '.status.status'
+    run hubctl-show -- '.status.status'
     assert_success
     assert_line --partial 'incomplete'
 }
@@ -65,28 +65,28 @@ setup() {
 @test "hubctl show should work from another directory" {
     refute test "$CURDIR" = "$HUB_WORKDIR"
     cd "$CURDIR"
-    run hub-show
+    run hubctl-show
 
     assert_success
     assert_line --partial "kind: stack"
 }
 
 @test "hubctl show should split parameters into nested objects with -- arg" {
-    run hub-show -- '.parameters.kubernetes.cluster.version'
+    run hubctl-show -- '.parameters.kubernetes.cluster.version'
     assert_success
     assert_line --partial '1.26'
 }
 
 @test "hubctl show should show state of component" {
-    run hub-show network
+    run hubctl-show network
     assert_success
     assert_line --partial "kind: component"
 
-    run hub-show network -- '.parameters.hub.componentName'
+    run hubctl-show network -- '.parameters.hub.componentName'
     assert_success
     assert_line --partial 'network'
 
-    run hub-show network -- '.outputs.cloud.vpc.id'
+    run hubctl-show network -- '.outputs.cloud.vpc.id'
     assert_success
     assert_line --partial 'vpc-002f110bdfecff55b'
 }

@@ -81,19 +81,19 @@ setup() {
     refute test "$CURRDIR" = "$HUB_WORKDIR"
     # avoid trap in another directory if premature exit
     cd "$HUB_WORKDIR"
-    run hub-stack-deploy
+    run hubctl-stack-deploy
     assert_success
     assert_line -p ">> hubctl deploy $HUB_OPTS"
 
     # avoid trap in another directory if premature exit
     cd "$CURRDIR"
-    run hub-stack-deploy
+    run hubctl-stack-deploy
     assert_success
     assert_line -p ">> hubctl deploy $HUB_OPTS"
 }
 
 @test "hubctl stack deploy should print new syntax usage" {
-    run hub-stack-deploy --help
+    run hubctl-stack-deploy --help
     assert_success
     assert_line -p "hubctl stack deploy foo"
     assert_line -p "hubctl stack deploy foo,bar"
@@ -104,7 +104,7 @@ setup() {
 
 @test "hubctl stack deploy should deploy full stack" {
     cd "$HUB_WORKDIR"
-    run hub-stack-deploy
+    run hubctl-stack-deploy
     assert_line -p ">> hubctl deploy $HUB_OPTS"
     assert_success
 }
@@ -112,37 +112,37 @@ setup() {
 @test "hubctl stack deploy should deploy components with new syntax" {
     cd "$HUB_WORKDIR"
 
-    run hub-stack-deploy dummy1
+    run hubctl-stack-deploy dummy1
     assert_success
     assert_line -p ">> hubctl deploy $HUB_OPTS -c dummy1"
 
-    run hub-stack-deploy dummy1,dummy2
+    run hubctl-stack-deploy dummy1,dummy2
     assert_success
     assert_line -p ">> hubctl deploy $HUB_OPTS -c dummy1,dummy2"
 
     # right now we do not support this syntax
-    run hub-stack-deploy dummy1 dummy2
+    run hubctl-stack-deploy dummy1 dummy2
     assert_failure
 
-    run hub-stack-deploy dummy1...
+    run hubctl-stack-deploy dummy1...
     assert_success
     assert_line -p ">> hubctl deploy $HUB_OPTS -o dummy1"
 
-    run hub-stack-deploy ...dummy1
+    run hubctl-stack-deploy ...dummy1
     assert_success
     assert_line -p ">> hubctl deploy $HUB_OPTS -l dummy1"
 
-    run hub-stack-deploy dummy1...dummy2
+    run hubctl-stack-deploy dummy1...dummy2
     assert_success
     assert_line -p ">> hubctl deploy $HUB_OPTS -o dummy1 -l dummy2"
 
     # actually ... is an alias for .., so this is the same as above
-    run hub-stack-deploy dummy1..dummy2
+    run hubctl-stack-deploy dummy1..dummy2
     assert_success
     assert_line -p ">> hubctl deploy $HUB_OPTS -o dummy1 -l dummy2"
 
 
-    run hub-stack-deploy dummy1,dummy2...dummy3
+    run hubctl-stack-deploy dummy1,dummy2...dummy3
     assert_success
     assert_line -p ">> hubctl deploy $HUB_OPTS -c dummy1,dummy2 -o dummy2 -l dummy3"
 }

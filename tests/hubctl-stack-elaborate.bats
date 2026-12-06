@@ -78,34 +78,34 @@ setup() {
     refute test "$CURRDIR" = "$HUB_WORKDIR"
     # avoid trap in another directory if premature exit
     cd "$HUB_WORKDIR"
-    run hub-stack-elaborate
+    run hubctl-stack-elaborate
     assert_success
     assert_line -p ">> hubctl elaborate $HUB_WORKDIR/hub.yaml -o $HUB_WORKDIR/hub.elaborate"
 
     # avoid trap in another directory if premature exit
     cd "$CURRDIR"
-    run hub-stack-elaborate
+    run hubctl-stack-elaborate
     assert_success
     assert_line -p ">> hubctl elaborate $HUB_WORKDIR/hub.yaml -o $HUB_WORKDIR/hub.elaborate"
 }
 
 @test "hubctl stack elaborate should allow multiple elaborate file locations" {
     cd "$HUB_WORKDIR"
-    run hub-stack-elaborate
+    run hubctl-stack-elaborate
     assert_line -p ">> hubctl elaborate $HUB_WORKDIR/hub.yaml -o $HUB_WORKDIR/hub.elaborate"
 
     # we should support URLs
     dotenv set HUB_ELABORATE "$HUB_WORKDIR/hub.elaborate,s3://fakebucket/hub.elaborate"
-    run hub-stack-elaborate
+    run hubctl-stack-elaborate
     assert_line -p ">> hubctl elaborate $HUB_WORKDIR/hub.yaml -o $HUB_WORKDIR/hub.elaborate,s3://fakebucket/hub.elaborate"
 
-    run hub-stack-elaborate
+    run hubctl-stack-elaborate
     dotenv set HUB_ELABORATE "hub.elaborate,s3://fakebucket/hub.elaborate"
 }
 
 @test "hubctl stack elaborate should allow to run pre and post elaborate hooks" {
     set_elaborate_hooks "$HUB_WORKDIR"
-    run hub-stack-elaborate
+    run hubctl-stack-elaborate
     assert_line -p "hello from before elaborate"
     assert_line -p "hello from after elaborate"
 }
