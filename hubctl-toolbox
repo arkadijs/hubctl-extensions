@@ -21,7 +21,7 @@ Usage:
   $HUB_EXTENSION [DOMAIN_NAME]
 
 Parameters:
-    -i  --toolbox-image ARG  Toolbox docker image (default: HUB_TOOLBOX_IMAGE and ghcr.io/arkadijs/hubctl-toolbox:edge)
+    -i  --toolbox-image ARG  Toolbox docker image (default: HUBCTL_TOOLBOX_IMAGE and ghcr.io/arkadijs/hubctl-toolbox:edge)
     -V  --verbose            Verbose outputs for debug purpose
     -h --help                Show this message
 
@@ -34,7 +34,7 @@ while test "$1" != ""; do
     case $1 in
     -i | --toolbox-image)
         shift
-        HUB_TOOLBOX_IMAGE="$1"
+        HUBCTL_TOOLBOX_IMAGE="$1"
     ;;
     -V | --verbose )
         set -x
@@ -65,8 +65,9 @@ if test "$HUB_WORKDIR" = "/"; then
     exit 1
 fi
 
-if test -z "$HUB_TOOLBOX_IMAGE"; then
-    HUB_TOOLBOX_IMAGE=$(dotenv get "HUB_TOOLBOX_IMAGE" --default "ghcr.io/arkadijs/hubctl-toolbox:edge")
+# HUB_TOOLBOX_IMAGE is the pre-rename name, still accepted (environment, then .env)
+if test -z "$HUBCTL_TOOLBOX_IMAGE"; then
+    HUBCTL_TOOLBOX_IMAGE="${HUB_TOOLBOX_IMAGE:-$(dotenv get "HUBCTL_TOOLBOX_IMAGE" --default "$(dotenv get "HUB_TOOLBOX_IMAGE" --default "ghcr.io/arkadijs/hubctl-toolbox:edge")")}"
 fi
 
 finalize() {
@@ -132,5 +133,5 @@ docker run \
     --rm \
     --interactive \
     --tty \
-    "$HUB_TOOLBOX_IMAGE" \
+    "$HUBCTL_TOOLBOX_IMAGE" \
     $ARGS
