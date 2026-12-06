@@ -185,11 +185,11 @@ download_file() {
 
 case "$op"  in
   "find-in-path" )
-    PATH=".hub:.hub/bin:$PATH"
+    PATH=".hubctl:.hubctl/bin:.hub:.hub/bin:$PATH"
     find_in_path "$arg"
   ;;
   "abspath" )
-    PATH=".hub:.hub/bin:$PATH"
+    PATH=".hubctl:.hubctl/bin:.hub:.hub/bin:$PATH"
     abspath "$arg"
   ;;
   "relpath" )

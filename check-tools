@@ -24,6 +24,28 @@ which curl >/dev/null 2>&1 || printf "%bPlease install cURL - https://curl.se%b\
 which kubectl >/dev/null 2>&1 || printf "%bPlease install Kubectl - https://kubernetes.io/docs/reference/kubectl/overview/%b\n" "$color_start" "$color_end"
 which jq >/dev/null 2>&1 || printf "%bPlease install JQ - https://stedolan.github.io/jq/%b\n" "$color_start" "$color_end"
 which yq >/dev/null 2>&1 || printf "%bPlease install YQ v4.16 - https://github.com/mikefarah/yq%b\n" "$color_start" "$color_end"
+
+# The scripts use mikefarah/yq v4 syntax (`yq e`, `-o=json`, `-P`). The Debian/Ubuntu `yq` package and
+# `pip install yq` are a different tool (a jq wrapper, v3.x) that fails in confusing ways.
+YQ_BAD=
+if which yq >/dev/null 2>&1; then
+    yq_version_output="$(yq --version 2>&1)"
+    yq_version="$(printf '%s\n' "$yq_version_output" | sed -n 's/.*version v\{0,1\}\([0-9][0-9.]*\).*/\1/p' | head -1)"
+    case "$yq_version_output" in
+        *mikefarah*)
+            case "$yq_version" in
+                4.*) ;;
+                *) YQ_BAD=1
+                   printf "%bFound mikefarah/yq %s, but v4 is required (v4.16 or up) - https://github.com/mikefarah/yq%b\n" "$color_start" "${yq_version:-of unknown version}" "$color_end" ;;
+            esac
+            ;;
+        *)
+            YQ_BAD=1
+            printf "%bFound a different 'yq' at %s (%s).\n  Hubctl extensions need mikefarah/yq v4 (https://github.com/mikefarah/yq), not the Python jq-wrapper 'yq'\n  (Debian/Ubuntu package 'yq', pip 'yq'). Remove it or put mikefarah/yq first in PATH.%b\n" \
+                "$color_start" "$(which yq)" "$(printf '%s' "$yq_version_output" | head -1)" "$color_end"
+            ;;
+    esac
+fi
 if test -z "$OMIT_OPTIONAL"; then
     which npm >/dev/null 2>&1 || printf "%bPlease optionally install Node.js and NPM for \"hubctl pull\" extension - https://nodejs.org%b\n" "$color_start" "$color_end"
     which eksctl >/dev/null 2>&1 || printf "%bPlease optionally install EKSCTL for \"hubctl ext eks\" extension - https://eksctl.io%b\n" "$color_start" "$color_end"
@@ -31,13 +53,14 @@ fi
 
 if ! which kubectl >/dev/null 2>&1 ||
         ! which yq >/dev/null 2>&1 ||
-        ! which jq >/dev/null 2>&1; then
+        ! which jq >/dev/null 2>&1 ||
+        test -n "$YQ_BAD"; then
     exit 1
 fi
 
 if test "$(jq -V)" \< "jq-1.6"; then
     printf "%bWe recommend to update JQ to v1.6 or up - https://stedolan.github.io/jq/%b\n" "$color_start" "$color_end"
 fi
-if test "$(yq --version | awk '{ print $NF }')" \< "4.16"; then
+if test -n "$yq_version" && test "$(printf '%s\n4.16\n' "$yq_version" | sort -V | head -1)" != "4.16"; then
     printf "%bWe recommend to update YQ to v4.16.2 or up - https://github.com/mikefarah/yq%b\n" "$color_start" "$color_end"
 fi

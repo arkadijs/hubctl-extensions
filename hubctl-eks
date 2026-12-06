@@ -1,0 +1,42 @@
+#!/bin/bash -e
+# Copyright (c) 2022 EPAM Systems, Inc.
+# 
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+# shellcheck disable=SC2068
+
+usage() {
+  cat << EOF
+
+Usage: $(basename "$0") <sub command>
+
+EKS cluster cluster specific extensions
+
+Sub commands:
+    policy attach   Attach IAM policy to node group
+    policy detach   Remove IAM policy from node group
+    policy ls       List IAM policies for node group
+
+EOF
+}
+
+if test -z "$@"; then
+  usage
+  exit 1
+fi
+
+while [ "$1" != "" ]; do
+  case $1 in
+    policy )      hubctl-eks-policy $@      
+                  ;;                 
+    -h | --help ) usage
+                  exit
+                  ;;
+    * )           usage
+                  exit 1
+  esac
+  shift
+done
+

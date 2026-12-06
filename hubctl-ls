@@ -1,0 +1,72 @@
+#!/bin/bash -e
+# Copyright (c) 2022 EPAM Systems, Inc.
+# 
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+
+usageLocal()
+{
+  echo
+  echo "Print list of platform configurations"
+  echo "usage: $0"
+  echo
+  exit 0
+}
+
+while [ "$1" != "" ]; do
+  case $1 in
+    -h | --help )   usageLocal
+                    exit
+                    ;;
+  esac
+  shift
+done
+
+envdir="$(hubdir "$(pwd)")/env"
+mappingfile="$envdir/platforms"
+
+mkdir -p "$envdir"
+touch "$mappingfile"
+platforms=$(<"$mappingfile")
+
+if test -z "$platforms"; then
+  platforms="N/A Run hubctl configure -p <KUBE CONTEXT NAME> to add"
+fi
+
+echo
+echo "List of platform configurations:"
+echo
+echo -e "Kube context name,Platform configuration name\n , \n$platforms" | column -s ',' -t
+echo
+
+current=$(readlink .env || true)
+filename=$(basename "$current" || true)
+if test -n "$filename"; then
+  echo "Current configuration: $filename"
+  echo
+fi
+
+if command -v kubectl >/dev/null 2>&1; then
+  clusters=$(kubectl config get-contexts --output='name' 2>/dev/null || true)
+else
+  echo "kubectl not found in PATH: not listing other Kube contexts" >&2
+  clusters=
+fi
+
+while IFS= read -r cluster ;
+do
+  if test -z "$(echo "$platforms" | grep "$cluster")"; then
+		  output="$output\n$cluster";
+	fi
+done <<< "$clusters"
+
+if test -n "$output"; then
+  echo "-----"
+  echo
+  echo "List of Kubernetes cluster contexts (from your local Kubeconfig) \
+without platform configuration:"
+  echo -e "$output"
+  echo
+fi

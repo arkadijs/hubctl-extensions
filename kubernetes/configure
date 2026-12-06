@@ -95,7 +95,7 @@ else
 fi
 
 printf "* Setting up shared location for kubernetes "
-color b ".hub/env/$HUB_DOMAIN_NAME.kubeconfig"
-copy "$TEMP" "$HUB_WORKDIR/.hub/env/$HUB_DOMAIN_NAME.kubeconfig"
-chmod go-rw "$HUB_WORKDIR/.hub/env/$HUB_DOMAIN_NAME.kubeconfig"
-dotenv set "HUB_KUBECONFIG" "$(files abspath $HUB_WORKDIR/.hub/env/$HUB_DOMAIN_NAME.kubeconfig)"
+color b "$(hubdir "$HUB_WORKDIR")/env/$HUB_DOMAIN_NAME.kubeconfig"
+copy "$TEMP" "$(hubdir "$HUB_WORKDIR")/env/$HUB_DOMAIN_NAME.kubeconfig"
+chmod go-rw "$(hubdir "$HUB_WORKDIR")/env/$HUB_DOMAIN_NAME.kubeconfig"
+dotenv set "HUB_KUBECONFIG" "$(files abspath $(hubdir "$HUB_WORKDIR")/env/$HUB_DOMAIN_NAME.kubeconfig)"

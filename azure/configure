@@ -458,7 +458,7 @@ fi
 STACK=${STACK:-$(basename "$(pwd)")}
 if test -z "$HUB_STATE"; then
   echo "* Setting hubctl state file location"
-  HUB_STATE_FILE="$HUB_WORKDIR/.hub/$HUB_DOMAIN_NAME.state"
+  HUB_STATE_FILE="$(hubdir "$HUB_WORKDIR")/$HUB_DOMAIN_NAME.state"
   if ! $PREFER_LOCAL_STATE; then
     HUB_STATE_FILE="$HUB_STATE_FILE,az://$HUB_STATE_BUCKET/$HUB_STATE_CONTAINER/$HUB_DOMAIN_NAME/hubctl/$STACK/hub.state"
   fi
@@ -466,7 +466,7 @@ if test -z "$HUB_STATE"; then
 fi
 if test -z "$HUB_ELABORATE"; then
   echo "* Setting hubctl elaborate file location"
-  HUB_ELABORATE_FILE="$HUB_WORKDIR/.hub/$HUB_DOMAIN_NAME.elaborate"
+  HUB_ELABORATE_FILE="$(hubdir "$HUB_WORKDIR")/$HUB_DOMAIN_NAME.elaborate"
   if ! $PREFER_LOCAL_STATE; then
     HUB_ELABORATE_FILE="$HUB_ELABORATE_FILE,az://$HUB_STATE_BUCKET/$HUB_STATE_CONTAINER/$HUB_DOMAIN_NAME/hubctl/$STACK/hub.elaborate"
   fi

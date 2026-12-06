@@ -8,7 +8,7 @@
   },
   "private": true,
   "scripts": {
-    "hub-pull": "node hub-pull.js",
+    "hubctl-pull": "node hubctl-pull.js",
     "lint": "eslint *.js",
     "prepare": "husky install"
   },

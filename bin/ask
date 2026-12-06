@@ -238,7 +238,7 @@ if test "$EMPTY" = "allow"; then
   enabled="$(echo "$enabled" | sed 's/history//g' | sed 's/random//g' | xargs)"
 fi
 
-HISTORY_FILE="$HUB_WORKDIR/.hub/history.env"
+HISTORY_FILE="$(hubdir "$HUB_WORKDIR")/history.env"
 if test ! -f "$HISTORY_FILE"; then
   mkdir -p "$(dirname "$HISTORY_FILE")"
   touch "$HISTORY_FILE"

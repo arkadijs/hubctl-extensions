@@ -69,7 +69,7 @@ else
   echo "* File .env does not provide HUB_KUBECONFIG"
 fi
 
-SAVETO="$HUB_WORKDIR/.hub/env/$HUB_DOMAIN_NAME.kubeconfig"
+SAVETO="$(hubdir "$HUB_WORKDIR")/env/$HUB_DOMAIN_NAME.kubeconfig"
 if test -f "$SAVETO"; then
   if checkClusterAndSave "$SAVETO"; then
     exit 0
@@ -79,7 +79,7 @@ else
 fi
 
 if test -z "$HUB_STATE"; then
-  HUB_STATE="$HUB_WORKDIR/.hub/$HUB_DOMAIN_NAME.state"
+  HUB_STATE="$(hubdir "$HUB_WORKDIR")/$HUB_DOMAIN_NAME.state"
 fi
 
 cat << EOF

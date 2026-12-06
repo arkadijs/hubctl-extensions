@@ -1,0 +1,4 @@
+# Compatibility contract between hubctl and this extensions repository.
+# hubctl reads this file from the installed extensions directory and warns when it is older than `minHubctl`.
+version: 1.0.0      # version of this extensions set (semver)
+minHubctl: 1.0.0    # oldest hubctl these extensions are known to work with

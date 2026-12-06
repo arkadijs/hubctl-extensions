@@ -135,10 +135,14 @@ fi
 
 if test -z "$HUB_EXTENSIONS"; then
   if test -n "$HOME"; then
-    HUB_EXTENSIONS="$HOME/.hub"
+    if test -d "$HOME/.hubctl" -o ! -d "$HOME/.hub"; then
+      HUB_EXTENSIONS="$HOME/.hubctl"
+    else
+      HUB_EXTENSIONS="$HOME/.hub"
+    fi
   else
     # shellcheck disable=SC2088
-    HUB_EXTENSIONS="~/.hub"
+    HUB_EXTENSIONS="~/.hubctl"
   fi
 fi
 

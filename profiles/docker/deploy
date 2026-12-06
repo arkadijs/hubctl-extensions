@@ -31,7 +31,7 @@ if test -z "$maybe_verb"; then
 fi
 verb="$maybe_verb"
 
-run_toolbox_script="$HUB_WORKDIR/.hub/.hub-toolbox"
+run_toolbox_script="$(hubdir "$HUB_WORKDIR")/.hub-toolbox"
 cat << EOF > "$run_toolbox_script"
 #!/bin/sh -e
 

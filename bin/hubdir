@@ -1,0 +1,28 @@
+#!/bin/bash -e
+
+# Print the hubctl working data directory of a stack working directory.
+#
+#   hubdir [WORKDIR]     (default: $HUB_WORKDIR, then the current directory)
+#
+# `.hubctl` is the canonical name. A legacy `.hub` directory (created by the old `hub` CLI
+# and old extensions) is used as-is while `.hubctl` does not exist, so existing
+# configuration, state and backups are never lost or split across two directories.
+# For a fresh working directory `.hubctl` is returned (the caller creates it).
+#
+# To migrate a legacy directory:  mv .hub .hubctl
+# (if both exist `.hubctl` wins).
+
+workdir="${1:-${HUB_WORKDIR:-$(pwd)}}"
+
+if test -d "$workdir/.hubctl"; then
+  echo "$workdir/.hubctl"
+elif test -d "$workdir/.hub"; then
+  # one-time notice per working directory
+  if test ! -e "$workdir/.hub/.legacy-notice"; then
+    >&2 echo "Note: using legacy directory $workdir/.hub; hubctl now uses .hubctl - to migrate run: mv .hub .hubctl"
+    touch "$workdir/.hub/.legacy-notice" 2>/dev/null || true
+  fi
+  echo "$workdir/.hub"
+else
+  echo "$workdir/.hubctl"
+fi

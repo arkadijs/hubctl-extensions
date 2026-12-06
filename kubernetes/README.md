@@ -9,7 +9,7 @@ Yet, we cannot guarantee that some of the components will want to modify a kubec
 This is the only script so far. It will do the following
 1. Take kubeconfig (as parameter or `KUBECONFIG` env var)
 2. Extract `user`, `cluster`, and `auth` info from the file (only necessary for the deployment of one concrete stack)
-3. Store it as `.hub/env/$HUB_DOMAIN_NAME.kubeconfig` file
+3. Store it as `.hubctl/env/$HUB_DOMAIN_NAME.kubeconfig` file
 4. Change current context in this file.
 5. Add `KUBECONFIG` declaration to the .env file
 
