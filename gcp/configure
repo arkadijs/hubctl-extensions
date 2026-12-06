@@ -124,26 +124,26 @@ if test -z "$HUB_STATE_BUCKET"; then
   HUB_STATE_BUCKET="hubctl-$GOOGLE_PROJECT"
   # stacks configured before the rename keep their bucket: `superhub-<project>`
   legacy_bucket="superhub-$GOOGLE_PROJECT"
-  if ! gsutil -q ls -b "gs://$HUB_STATE_BUCKET" > /dev/null 2>&1 \
-    && gsutil -q ls -b "gs://$legacy_bucket" > /dev/null 2>&1; then
+  if ! gcloud storage buckets describe "gs://$HUB_STATE_BUCKET" > /dev/null 2>&1 \
+    && gcloud storage buckets describe "gs://$legacy_bucket" > /dev/null 2>&1; then
     color w "* Using existing state bucket gs://$legacy_bucket (the default is now gs://$HUB_STATE_BUCKET)"
     HUB_STATE_BUCKET="$legacy_bucket"
   fi
 fi
 printf "Configuring state storage: "
 color b "gs://$HUB_STATE_BUCKET"
-if gsutil -q ls -b "gs://$HUB_STATE_BUCKET" > /dev/null 2>&1; then
+if gcloud storage buckets describe "gs://$HUB_STATE_BUCKET" > /dev/null 2>&1; then
   echo "* Bucket gs://$HUB_STATE_BUCKET already exist in $GOOGLE_PROJECT"
 else
   printf "* Creating bucket gs://%s... " "$HUB_STATE_BUCKET"
-	if gsutil mb -c standard -b on "gs://$HUB_STATE_BUCKET" > /dev/null 2>&1; then
+	if gcloud storage buckets create "gs://$HUB_STATE_BUCKET" --default-storage-class=standard --uniform-bucket-level-access > /dev/null 2>&1; then
 		echo "done"
 	else
 		color err "Error: Failed to create gs://$HUB_STATE_BUCKET bucket"
     exit 1
 	fi
 fi
-gsutil label ch -l "managed-by":"hubctl" "gs://$HUB_STATE_BUCKET" > /dev/null 2>&1
+gcloud storage buckets update "gs://$HUB_STATE_BUCKET" --update-labels="managed-by=hubctl" > /dev/null 2>&1
 
 HUB_STATE_FILE="$(hubdir "$HUB_WORKDIR")/$HUB_DOMAIN_NAME.state,gs://$HUB_STATE_BUCKET/$HUB_DOMAIN_NAME/hub/hub.state"
 HUB_ELABORATE_FILE="$(hubdir "$HUB_WORKDIR")/$HUB_DOMAIN_NAME.elaborate,gs://$HUB_STATE_BUCKET/$HUB_DOMAIN_NAME/hub/hub.elaborate"
