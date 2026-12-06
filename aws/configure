@@ -25,23 +25,11 @@ AWS parameters:
                                  hosted zone is located in another AWS account)
   --prefer-local             Save deployment state locally only
 
-Bubble DNS parameters:
-  --dns-update  Request to update DNS registration
-
-  New DNS record request:
-    --parent-domain       Parent domain for stack (defaults to: bubble.superhub.io)
-
-  Request to update DNS record:
-    --domain-name         Previously issued DNS name
-    --bubbles-secret-key  Secret key passed during domain name creation
-
-  Use: hubctl configure -r aws --dns-update
-
 EOF
 }
 
 DRY_RUN=false
-DNS_MANAGER=bubbles
+DNS_MANAGER=user
 PREFER_LOCAL_STATE=false
 while [ "$1" != "" ]; do
   case $1 in
@@ -73,12 +61,7 @@ EOF
     --base-domain-aws-profile ) shift
                         HUB_BASE_DOMAIN_AWS_PROFILE="$1"
                         ;;
-    --bubbles-secret-key ) shift
-                        HUB_DOMAIN_SECRET="$1"
-                        ;;
     --prefer-local )    PREFER_LOCAL_STATE=true
-                        ;;
-    --dns-update )      DNS_ACTION="update"
                         ;;
     --dry-run )         DRY_RUN=true
                         ;;
@@ -102,7 +85,6 @@ if test -z "$DOT_ENV"; then
 fi
 
 s3_deploy="$(files -e find-in-path aws/s3-bucket/deploy)"
-bubble_dns_update="$(files -e find-in-path bubble-dns/update)"
 r53_deploy="$(files -e find-in-path aws/route53/deploy)"
 r53_upsert="$(files -e find-in-path aws/route53/upsert)"
 r53_private_zone="$(files -e find-in-path aws/route53/private-zone)"
@@ -111,16 +93,7 @@ r53_nameservers="$(files -e find-in-path aws/route53/nameservers)"
 
 dotenv="dotenv -f $DOT_ENV"
 
-if test -z "$HUB_DOMAIN_SECRET"; then
-  DNS_MANAGER=user
-  echo "* Using domain name provided by user: $HUB_DOMAIN_NAME"
-else
-  if test "$DNS_ACTION" = "update"; then
-    printf "* Sending request to update %s record... " "$HUB_DOMAIN_NAME"
-    $bubble_dns_update --domain-name "$HUB_DOMAIN_NAME" --bubbles-secret-key "$HUB_DOMAIN_SECRET"
-    exit $?
-  fi
-fi
+echo "* Using domain name provided by user: $HUB_DOMAIN_NAME"
 
 
 # TODO state bucket per region?
@@ -201,11 +174,6 @@ fi
 
 if $DRY_RUN; then
   color w "* Dry run mode detected: skipping Route53 modification"
-elif test "$DNS_MANAGER" = "bubbles"; then
-  if test -z "$ZONE_ID"; then
-    printf "* Deploying hosted zone %s (takes a minute)... " "$HUB_DOMAIN_NAME"
-    $r53_deploy --domain-name "$HUB_DOMAIN_NAME"
-  fi
 elif test "$DNS_MANAGER" = "user"; then
   if test -n "$HUB_BASE_DOMAIN_AWS_PROFILE"; then
     parent_aws_profile_flag="--aws-profile $HUB_BASE_DOMAIN_AWS_PROFILE"
@@ -261,7 +229,7 @@ EOF
 elif test "$DNS_MANAGER" = "none"; then
   echo "  Skipping route53 configuration because dns.domain parameter is not set"
   cat << EOF | color g
-  If you want to enable domain name generation. Please add following parameter to your hubfile
+  To manage the DNS zone add the following parameter to your hubfile
   - name: dns.domain
     fromEnv: HUB_DOMAIN_NAME
 EOF
@@ -277,17 +245,6 @@ $dotenv contains "$AWS_REGION"        || $dotenv set "AWS_REGION" "$AWS_REGION"
 $dotenv contains "$HUB_STATE_BUCKET"  || $dotenv set "HUB_STATE_BUCKET" "$HUB_STATE_BUCKET"
 $dotenv contains "$HUB_STATE_REGION"  || $dotenv set "HUB_STATE_REGION" "$HUB_STATE_REGION"
 $dotenv contains "$HUB_TOOLBOX_IMAGE" || $dotenv set "HUB_TOOLBOX_IMAGE" "ghcr.io/epam/hub-toolbox:aws"
-
-if ! $DRY_RUN && test -n "$HUB_DOMAIN_SECRET"; then
-  printf "* Sending request to update %s record... " "$HUB_DOMAIN_NAME"
-  $bubble_dns_update --domain-name "$HUB_DOMAIN_NAME" --bubbles-secret-key "$HUB_DOMAIN_SECRET"
-  cat <<EOF | color g
-  DNS record has time to live: 72 hours
-
-  Hint! To refresh DNS: hubctl configure -r aws --dns-update
-
-EOF
-fi
 
 STACK=${STACK:-$(basename "$(pwd)")}
 if test -z "$HUB_STATE"; then

@@ -63,8 +63,7 @@ ARGS=$*
 HUB_FILES=""
 HUB_AUTOCONFIGURE="${HUB_AUTOCONFIGURE:-1}"
 HUB_INTERACTIVE="${HUB_INTERACTIVE:-1}"
-bubbles_new_name="$(files -e find-in-path bubble-dns/new-name)"
-bubbles_new_domain="$(files -e find-in-path bubble-dns/new)"
+new_stack_name="$(files -e find-in-path dns/new-name)"
 
 while test "$1" != ""; do
   case "$1" in
@@ -444,10 +443,14 @@ if test -z "$HUB_DOMAIN_NAME"; then
     if test -n "$HUB_DOMAIN_NAME"; then
       echo "* Using domain name: $HUB_DOMAIN_NAME"
     else
-      $bubbles_new_domain
-      HUB_DOMAIN_NAME="$(dotenv get HUB_DOMAIN_NAME)"
-      HUB_STACK_NAME="$(dotenv get HUB_STACK_NAME)"
-      export HUB_DOMAIN_NAME HUB_STACK_NAME
+      cat << EOF | color e
+Error: parameter $hub_domain_name_param has no value and there is no DNS name service to generate one.
+
+Set a DNS domain that you control (a Route 53 / Cloud DNS / Azure DNS zone or a subdomain of one):
+  hubctl stack init ... -e HUB_DOMAIN_NAME=stage.example.com
+or put 'value: stage.example.com' into the parameter $hub_domain_name_param.
+EOF
+      exit 1
     fi
   fi
 fi
@@ -460,7 +463,7 @@ if test -z "$HUB_STACK_NAME"; then
     HUB_STACK_NAME="$(echo "$HUB_DOMAIN_NAME" | cut -d "." -f1)"
   fi
   if test -z "$HUB_STACK_NAME"; then
-    HUB_STACK_NAME="$($bubbles_new_name | cut -d "." -f1)"
+    HUB_STACK_NAME="$($new_stack_name)"
   fi
 fi
 

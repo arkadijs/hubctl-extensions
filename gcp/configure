@@ -10,7 +10,7 @@ usage() {
 GCP parameters:
   --gcp-project-id               GCP project ID (default to GOOGLE_PROJECT)
   --gcs-bucket-name              GCS bucket name (defaults to GOOGLE_PROJECT_superhub)
-  --domain-name                  Domain name of the stack (we get one from bubble dns if not set)
+  --domain-name                  Domain name of the stack (a Cloud DNS zone you control)
   --disable-dnssec               Disable DNSSEC for the domain
 EOF
 }
@@ -65,13 +65,13 @@ if test -z "$(params env HUB_DOMAIN_NAME)"; then
     HUB_STACK_NAME="$(params value "$stack_name_param" -d "$DOT_ENV" -d "$HUB_WORKDIR/.env")"
     if test -z "$HUB_STACK_NAME"; then
       printf "Generating new stack name: "
-      new_name="$(files find-in-path bubble-dns/new-name)"
-      HUB_STACK_NAME="$(eval "$new_name" | cut -d. -f1)"
+      new_name="$(files find-in-path dns/new-name)"
+      HUB_STACK_NAME="$(eval "$new_name")"
       color b "$HUB_STACK_NAME"
       echo "* Saving also as HUB_DOMAIN_NAME for compatibiltiy"
       HUB_DOMAIN_NAME="$HUB_STACK_NAME"
       cat << EOF | color g
-  If you want to enable domain name generation. Please add following parameter to your hubfile
+  To manage the DNS zone add the following parameter to your hubfile
   - name: dns.domain
     fromEnv: HUB_DOMAIN_NAME
 EOF
@@ -96,10 +96,9 @@ else
   echo "Configuring DNS"
   HUB_STACK_NAME="$(params value "$stack_name_param" -d "$DOT_ENV" -d "$HUB_WORKDIR/.env")"
   if test -z "$HUB_DOMAIN_NAME"; then
-    echo "* Requesting new DNS name"
-    # shellcheck disable=SC1090
-    . "$(files -e find-in-path bubble-dns/include)"
-    configureBubbleDNS
+    color e "Error: HUB_DOMAIN_NAME is not set and there is no DNS name service to generate one."
+    echo "  Use a domain that you control: hubctl stack configure -r gcp --domain-name stage.example.com"
+    exit 1
   fi
   printf "* Enabling API for dns.googleapis.com... "
   gcloud services enable "dns.googleapis.com" && echo "done"
@@ -118,20 +117,6 @@ else
   else
     echo "found"
   fi
-fi
-
-if dotenv contains HUB_DOMAIN_SECRET; then
-  echo "* Sending dns propagation request to bubbles with domain zone: $HUB_DOMAIN_NAME"
-  ns_script="$(files -e find-in-path files find-in-path gcp/clouddns/nameservers)"
-  ns_opts="--domain-name $HUB_DOMAIN_NAME --bubbles-secret-key $HUB_DOMAIN_SECRET"
-  for ns in $($ns_script --domain-name "$HUB_DOMAIN_NAME"); do
-    echo "  - $ns"
-    ns_opts="$ns_opts -ns $ns"
-  done
-
-  bubbles_update="$(files -e find-in-path bubble-dns/update)"
-  # shellcheck disable=SC2086
-  $bubbles_update $ns_opts
 fi
 
 ### State Bucket

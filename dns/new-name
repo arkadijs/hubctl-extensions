@@ -1,0 +1,11 @@
+#!/bin/sh -e
+# Copyright (c) 2023 EPAM Systems, Inc.
+#
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+# Print a random stack name: `stack-` and six hex digits.
+# It is only a name - the DNS domain of a stack is chosen by the user.
+
+printf 'stack-%s\n' "$(od -An -N3 -tx1 /dev/urandom | tr -d ' \n')"
