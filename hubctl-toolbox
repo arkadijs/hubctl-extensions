@@ -21,7 +21,7 @@ Usage:
   $HUB_EXTENSION [DOMAIN_NAME]
 
 Parameters:
-    -i  --toolbox-image ARG  Toolbox docker image (default: HUB_TOOLBOX_IMAGE and ghcr.io/epam/hub-toolbox:base)
+    -i  --toolbox-image ARG  Toolbox docker image (default: HUB_TOOLBOX_IMAGE and ghcr.io/arkadijs/hubctl-toolbox:edge)
     -V  --verbose            Verbose outputs for debug purpose
     -h --help                Show this message
 
@@ -66,7 +66,7 @@ if test "$HUB_WORKDIR" = "/"; then
 fi
 
 if test -z "$HUB_TOOLBOX_IMAGE"; then
-    HUB_TOOLBOX_IMAGE=$(dotenv get "HUB_TOOLBOX_IMAGE" --default "ghcr.io/epam/hub-toolbox:base")
+    HUB_TOOLBOX_IMAGE=$(dotenv get "HUB_TOOLBOX_IMAGE" --default "ghcr.io/arkadijs/hubctl-toolbox:edge")
 fi
 
 finalize() {

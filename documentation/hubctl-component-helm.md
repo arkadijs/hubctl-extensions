@@ -18,7 +18,7 @@ requires:
 
 and place one one of the following files in the component directory:  `values.yaml`, `values.yaml.template` or `values.yaml.gotemplate`
 
-Then hubctl will be able detect this component as helm component and call provisioning script: [helm-component-deploy](https://github.com/epam/hub-extensions/blob/master/hubctl-component-helm-deploy) .
+Then hubctl will be able detect this component as helm component and call provisioning script: [helm-component-deploy](https://github.com/arkadijs/hubctl-extensions/blob/main/hubctl-component-helm-deploy) .
 
 ### Input parameters
 

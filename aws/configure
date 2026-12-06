@@ -251,7 +251,6 @@ $dotenv contains "$AWS_PROFILE"       || $dotenv set "AWS_PROFILE" "$AWS_PROFILE
 $dotenv contains "$AWS_REGION"        || $dotenv set "AWS_REGION" "$AWS_REGION"
 $dotenv contains "$HUB_STATE_BUCKET"  || $dotenv set "HUB_STATE_BUCKET" "$HUB_STATE_BUCKET"
 $dotenv contains "$HUB_STATE_REGION"  || $dotenv set "HUB_STATE_REGION" "$HUB_STATE_REGION"
-$dotenv contains "$HUB_TOOLBOX_IMAGE" || $dotenv set "HUB_TOOLBOX_IMAGE" "ghcr.io/epam/hub-toolbox:aws"
 
 STACK=${STACK:-$(basename "$(pwd)")}
 if test -z "$HUB_STATE"; then

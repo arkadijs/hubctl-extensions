@@ -156,7 +156,6 @@ $dotenv contains 'GOOGLE_CLOUD_PROJECT' || $dotenv set 'GOOGLE_PROJECT' "$GOOGLE
 $dotenv contains 'HUB_DOMAIN_NAME'      || $dotenv set 'HUB_DOMAIN_NAME' "$HUB_DOMAIN_NAME"
 $dotenv contains 'HUB_STATE'            || $dotenv set 'HUB_STATE' "$HUB_STATE_FILE"
 $dotenv contains 'HUB_ELABORATE'        || $dotenv set 'HUB_ELABORATE' "$HUB_ELABORATE_FILE"
-$dotenv contains 'HUB_TOOLBOX_IMAGE'    || $dotenv set 'HUB_TOOLBOX_IMAGE' 'ghcr.io/epam/hub-toolbox:gcp'
 
 if test -n "$CLOUD_SHELL"; then
   cat << EOF

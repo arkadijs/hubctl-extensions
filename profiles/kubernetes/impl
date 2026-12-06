@@ -13,7 +13,7 @@ usage() {
 Launch Hub CTL in a Toolbox pod
 
 Parameters:
-    -i  --image.......Image of toolbox (default: ghcr.io/epam/hub-toolbox:base)
+    -i  --image.......Image of toolbox (default: ghcr.io/arkadijs/hubctl-toolbox:edge)
     -s  --state.......State file will be pass as -s flag to hubctl
     -e  --pass-env    Pass environment variables VAR1,VAR2,...
     -V  --verbose     Verbose outputs for debug purpose
@@ -130,7 +130,7 @@ finalize() {
 }
 
 if test -z "$HUB_TOOLBOX_IMAGE"; then
-    HUB_TOOLBOX_IMAGE=$(dotenv get "HUB_TOOLBOX_IMAGE" --default "ghcr.io/epam/hub-toolbox:base")
+    HUB_TOOLBOX_IMAGE=$(dotenv get "HUB_TOOLBOX_IMAGE" --default "ghcr.io/arkadijs/hubctl-toolbox:edge")
 fi
 
 if test -z "$HUB_EXTENSIONS"; then

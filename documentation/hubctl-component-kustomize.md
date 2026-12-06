@@ -15,7 +15,7 @@ requires:
 
 Kustomize component has been detected by hubctl if component has following files in it's root directory:  `kustomization.yaml`, `kustomization.yaml.template` or `kustomization.yaml.gotemplate`
 
-Then hubctl will be able detect this component as helm component and call provisioning script: [hubctl-component-kustomize](https://github.com/epam/hub-extensions/blob/master/hubctl-component-kustomize)
+Then hubctl will be able detect this component as helm component and call provisioning script: [hubctl-component-kustomize](https://github.com/arkadijs/hubctl-extensions/blob/main/hubctl-component-kustomize)
 
 ### Input parameters
 

@@ -12,14 +12,14 @@ Emit toolbox pod template
 
 Parameters:
     --label               Use these labels for toolbox pod (can repeat multiple)
-    --image               Image of toolbox (default: ghcr.io/epam/hub-toolbox:base)
+    --image               Image of toolbox (default: ghcr.io/arkadijs/hubctl-toolbox:edge)
     -e  --pass-env        Pass environment variables VAR1,VAR2,...
     -V  --verbose         Verbose outputs for debug purpose
     -h  --help            Print this message
 EOF
 }
 
-IMAGE=${IMAGE:-ghcr.io\/epam\/hub-toolbox\:base}
+IMAGE=${IMAGE:-ghcr.io\/arkadijs\/hubctl-toolbox\:edge}
 NAMESPACE="automation-tasks"
 PASS_ENV=
 while [ "$1" != "" ]; do
