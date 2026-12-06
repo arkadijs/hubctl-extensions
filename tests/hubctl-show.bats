@@ -63,8 +63,9 @@ setup() {
 }
 
 @test "hubctl show should work from another directory" {
-    refute test "$CURDIR" = "$HUB_WORKDIR"
-    cd "$CURDIR"
+    # any directory other than the stack's own (bats gives each test a private temp dir)
+    refute test "$BATS_TEST_TMPDIR" = "$HUB_WORKDIR"
+    cd "$BATS_TEST_TMPDIR"
     run hubctl-show
 
     assert_success
