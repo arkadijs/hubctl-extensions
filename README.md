@@ -56,7 +56,7 @@ Optionally install [AWS CLI], [eksctl] and [Node.js], [NPM] for `hubctl pull` ex
 
 `./check-tools` (run by `hubctl extensions install|update` via `post-install`) verifies the tools and reports the wrong `yq` flavor explicitly; `hubctl doctor` lists the tools on `PATH` too.
 
-[Hub CLI]: https://github.com/epam/hubctl
+[Hub CLI]: https://github.com/arkadijs/hubctl
 [AWS CLI]: https://aws.amazon.com/cli/
 [kubectl]: https://kubernetes.io/docs/reference/kubectl/overview/
 [eksctl]: https://eksctl.io

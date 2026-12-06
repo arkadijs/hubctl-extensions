@@ -87,7 +87,7 @@ if test ! -f "$kubeconfig" || test -n "$FORCE"; then
   user="$(kubectl config view --raw -o json \
   | jq -cM '.users[] | select(.name == "'$username'")')"
   # shellcheck disable=SC2006
-  tmpfile2=`mktemp /tmp/superhub.XXXXXX` || exit 1
+  tmpfile2=`mktemp /tmp/hubctl.XXXXXX` || exit 1
   trap "rm -f $tmpfile2" EXIT
 
   # TODO: move this to the hub-kubeconfig?
@@ -127,7 +127,7 @@ fi
 
 export STACK ENVFILE HUB_CONTEXT KUBECONFIG
 
-TMPFILE=`mktemp /tmp/superhub.XXXXXX` || exit 1
+TMPFILE=`mktemp /tmp/hubctl.XXXXXX` || exit 1
 trap "rm -f $TMPFILE" EXIT
 
 if test ! -f "$ENVFILE" || test ! -z "$FORCE"; then

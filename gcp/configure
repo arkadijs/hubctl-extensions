@@ -9,7 +9,7 @@ usage() {
     cat <<EOF
 GCP parameters:
   --gcp-project-id               GCP project ID (default to GOOGLE_PROJECT)
-  --gcs-bucket-name              GCS bucket name (defaults to GOOGLE_PROJECT_superhub)
+  --gcs-bucket-name              GCS bucket name (defaults to hubctl-GOOGLE_PROJECT)
   --domain-name                  Domain name of the stack (a Cloud DNS zone you control)
   --disable-dnssec               Disable DNSSEC for the domain
 EOF
@@ -121,7 +121,14 @@ fi
 
 ### State Bucket
 if test -z "$HUB_STATE_BUCKET"; then
-  HUB_STATE_BUCKET="superhub-$GOOGLE_PROJECT"
+  HUB_STATE_BUCKET="hubctl-$GOOGLE_PROJECT"
+  # stacks configured before the rename keep their bucket: `superhub-<project>`
+  legacy_bucket="superhub-$GOOGLE_PROJECT"
+  if ! gsutil -q ls -b "gs://$HUB_STATE_BUCKET" > /dev/null 2>&1 \
+    && gsutil -q ls -b "gs://$legacy_bucket" > /dev/null 2>&1; then
+    color w "* Using existing state bucket gs://$legacy_bucket (the default is now gs://$HUB_STATE_BUCKET)"
+    HUB_STATE_BUCKET="$legacy_bucket"
+  fi
 fi
 printf "Configuring state storage: "
 color b "gs://$HUB_STATE_BUCKET"

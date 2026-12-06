@@ -126,7 +126,14 @@ export AWS_PROFILE AWS_REGION
 
 if test -z "$HUB_STATE_BUCKET"; then
   AWS_ACCOUNT="$(aws $AWS_OPTS sts get-caller-identity --query 'Account' --output text)"
-  HUB_STATE_BUCKET="$AWS_ACCOUNT.superhub.io"
+  HUB_STATE_BUCKET="$AWS_ACCOUNT.hubctl"
+  # stacks configured before the rename keep their bucket: `<account>.superhub.io`
+  legacy_bucket="$AWS_ACCOUNT.superhub.io"
+  if ! aws $AWS_OPTS s3api head-bucket --bucket="$HUB_STATE_BUCKET" > /dev/null 2>&1 \
+    && aws $AWS_OPTS s3api head-bucket --bucket="$legacy_bucket" > /dev/null 2>&1; then
+    color w "* Using existing state bucket $legacy_bucket (the default is now $HUB_STATE_BUCKET)"
+    HUB_STATE_BUCKET="$legacy_bucket"
+  fi
 fi
 
 printf "* Checking presence of bucket %s: " "$HUB_STATE_BUCKET"

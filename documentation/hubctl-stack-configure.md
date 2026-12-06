@@ -49,7 +49,7 @@ Flags specific to `gcp` parameters
 | Flag   | Description | Required
 | :-------- | :-------- | :-: |
 | `--gcp-project-id  <arg>` | Override project id in `.env` file | |
-| `--gcs-bucket-name  <arg>` | Override GCS bucket name (defauts to: `gs://<project_id>-superhub`) | |
+| `--gcs-bucket-name  <arg>` | Override GCS bucket name (defauts to: `gs://hubctl-<project_id>`; an existing `superhub-<project_id>` bucket is reused) | |
 | `--domain-name <arg>` | Instructs to use a specific domain name (a zone you control; required unless the stack defines `HUB_DOMAIN_NAME`) | |
 
 ### Amazon Web Services

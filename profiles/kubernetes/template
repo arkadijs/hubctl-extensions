@@ -70,7 +70,7 @@ metadata:
   name: toolbox-$ID
   namespace: $NAMESPACE
   labels:
-    provider: epam.com
+    provider: hubctl
     app: toolbox
     exec-id: "$ID"
 ---
@@ -79,7 +79,7 @@ kind: ClusterRoleBinding
 metadata:
   name: toolbox-$ID
   labels:
-    provider: epam.com
+    provider: hubctl
     app: toolbox
     exec-id: "$ID"
 subjects:
@@ -97,7 +97,7 @@ metadata:
   name: toolbox-$ID
   namespace: $NAMESPACE
   labels:
-    provider: epam.com
+    provider: hubctl
     app: toolbox
     exec-id: "$ID"
 spec:
