@@ -35,7 +35,7 @@ if test -z "$COMPONENT_NAME" -o -z "$HUB_DOMAIN_NAME" -o -z "$HUB_CLOUD_PROVIDER
 fi
 
 if test -z "$STATE_PREFIX"; then
-    STATE_PREFIX=$(echo "$HUB_DOMAIN_NAME/$(basename "$(pwd)")/$COMPONENT_NAME" | sed -e 's/[^a-zA-Z0-9_-]+/-/g')
+    STATE_PREFIX=$(echo "$HUB_DOMAIN_NAME/$(basename "$(pwd)")/$COMPONENT_NAME" | sed -E -e 's|[^a-zA-Z0-9_./-]+|-|g')
     export STATE_PREFIX
 fi
 
